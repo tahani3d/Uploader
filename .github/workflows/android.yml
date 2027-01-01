@@ -5,6 +5,9 @@ on:
     branches: [main]
     paths:
       - 'app/**'
+      - 'gradle.properties'
+      - 'build.gradle'
+      - 'settings.gradle'
       - '.github/workflows/android.yml'
       - 'index.html'
 permissions:
