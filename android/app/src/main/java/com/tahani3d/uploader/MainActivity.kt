@@ -13,6 +13,7 @@ import android.webkit.WebResourceRequest
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import android.webkit.JavascriptInterface
 import android.widget.FrameLayout
 
 class MainActivity : Activity() {
@@ -20,6 +21,14 @@ class MainActivity : Activity() {
     private var fileCallback: ValueCallback<Array<Uri>>? = null
     private val fileRequestCode = 4102
     private val appUrl = "https://tahani3d.github.io/Uploader/"
+    private var selectedUris: Array<Uri> = emptyArray()
+
+    inner class AndroidFilesBridge {
+        @JavascriptInterface
+        fun uriAt(index: Int): String {
+            return if (index >= 0 && index < selectedUris.size) selectedUris[index].toString() else ""
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -58,6 +67,8 @@ class MainActivity : Activity() {
             }
         }
 
+        webView.addJavascriptInterface(AndroidFilesBridge(), "AndroidFiles")
+
         webView.webChromeClient = object : WebChromeClient() {
             override fun onShowFileChooser(
                 webView: WebView?,
@@ -67,9 +78,10 @@ class MainActivity : Activity() {
                 fileCallback?.onReceiveValue(null)
                 fileCallback = callback
 
-                val intent = Intent(Intent.ACTION_GET_CONTENT).apply {
+                val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
                     addCategory(Intent.CATEGORY_OPENABLE)
                     type = "*/*"
+                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
                     putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
                 }
 
@@ -111,6 +123,14 @@ class MainActivity : Activity() {
             null
         }
 
+        selectedUris = result ?: emptyArray()
+        selectedUris.forEach { uri ->
+            try {
+                contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            } catch (_: SecurityException) {
+            } catch (_: IllegalArgumentException) {
+            }
+        }
         fileCallback?.onReceiveValue(result)
         fileCallback = null
     }
