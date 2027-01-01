@@ -25,6 +25,7 @@ jobs:
         run: |
           mkdir -p app/src/main/assets
           cp index.html app/src/main/assets/index.html
+          cp sw.js app/src/main/assets/sw.js
           cp manifest.webmanifest app/src/main/assets/manifest.webmanifest
           mkdir -p app/src/main/assets/assets
           cp assets/app-icon.svg app/src/main/assets/assets/app-icon.svg
