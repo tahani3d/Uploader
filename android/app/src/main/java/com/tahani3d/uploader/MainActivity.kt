@@ -44,7 +44,7 @@ class MainActivity : Activity() {
         @JavascriptInterface
         fun storeCredential(siteId: String, token: String, password: String): String {
             return try {
-                val payload = token + "\\u0000" + password
+                val payload = token + "\u0000" + password
                 val cipher = Cipher.getInstance("AES/GCM/NoPadding")
                 cipher.init(Cipher.ENCRYPT_MODE, getOrCreateKey())
                 val encrypted = cipher.doFinal(payload.toByteArray(Charsets.UTF_8))
