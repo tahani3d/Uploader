@@ -103,7 +103,7 @@ fetch(url,{method:'GET',headers:headers,mode:'cors',credentials:'omit'}).then(fu
 };
 $('saveSiteEdit').onclick=function(){
 var name=$('editSiteName').value.trim(),url=$('editSiteUrl').value.trim(),secret=$('apiSecret').value,pass=$('apiPass').value;
-if(!name||!/^https?:\\/\\//i.test(url)){toast('نام و آدرس معتبر وب‌سایت را وارد کن');return}
+if(!name||!/^https?:\/\//i.test(url)){toast('نام و آدرس معتبر وب‌سایت را وارد کن');return}
 var parsed;try{parsed=new URL(url)}catch(e){toast('آدرس وب‌سایت معتبر نیست');return}
 if(sites.some(function(x){return x.id!==id&&x.url===parsed.origin})){toast('این آدرس قبلاً ثبت شده است');return}
 site.name=name;site.url=parsed.origin;site.iconUrl=parsed.origin+'/favicon.ico';
