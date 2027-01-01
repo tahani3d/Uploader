@@ -36,7 +36,7 @@ jobs:
       - name: Prepare versioned APK
         run: |
           mkdir -p release
-          cp android/app/build/outputs/apk/release/app-release-unsigned.apk release/uploader-android-v1.0.${GITHUB_RUN_NUMBER}.apk
+          cp android/app/build/outputs/apk/release/app-release.apk release/uploader-android-v1.0.${GITHUB_RUN_NUMBER}.apk
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
