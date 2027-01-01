@@ -1,0 +1,55 @@
+name: Build Android APK
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'android/**'
+      - '.github/workflows/android-apk.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Build release APK
+        working-directory: android
+        run: gradle --no-daemon assembleRelease
+
+      - name: Prepare versioned APK
+        run: |
+          mkdir -p release
+          cp android/app/build/outputs/apk/release/app-release-unsigned.apk release/uploader-android-v1.0.${GITHUB_RUN_NUMBER}.apk
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: uploader-android-v1.0.${{ github.run_number }}
+          path: release/uploader-android-v1.0.${{ github.run_number }}.apk
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Publish GitHub release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: uploader-v1.0.${{ github.run_number }}
+          name: Uploader Android v1.0.${{ github.run_number }}
+          generate_release_notes: true
+          files: release/uploader-android-v1.0.${{ github.run_number }}.apk
