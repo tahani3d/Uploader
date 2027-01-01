@@ -15,6 +15,15 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.webkit.JavascriptInterface
 import android.widget.FrameLayout
+import android.content.SharedPreferences
+import android.security.keystore.KeyGenParameterSpec
+import android.security.keystore.KeyProperties
+import android.util.Base64
+import java.security.KeyStore
+import javax.crypto.Cipher
+import javax.crypto.KeyGenerator
+import javax.crypto.SecretKey
+import javax.crypto.spec.GCMParameterSpec
 
 class MainActivity : Activity() {
     private lateinit var webView: WebView
@@ -24,9 +33,67 @@ class MainActivity : Activity() {
     private var selectedUris: Array<Uri> = emptyArray()
 
     inner class AndroidFilesBridge {
+        private val prefs: SharedPreferences
+            get() = getSharedPreferences("uploader_secure_connections", MODE_PRIVATE)
+
         @JavascriptInterface
         fun uriAt(index: Int): String {
             return if (index >= 0 && index < selectedUris.size) selectedUris[index].toString() else ""
+        }
+
+        @JavascriptInterface
+        fun storeCredential(siteId: String, token: String, password: String): String {
+            return try {
+                val payload = token + "\\u0000" + password
+                val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+                cipher.init(Cipher.ENCRYPT_MODE, getOrCreateKey())
+                val encrypted = cipher.doFinal(payload.toByteArray(Charsets.UTF_8))
+                val packed = cipher.iv + encrypted
+                prefs.edit().putString(siteId, Base64.encodeToString(packed, Base64.NO_WRAP)).apply()
+                "ok"
+            } catch (_: Exception) {
+                "error"
+            }
+        }
+
+        @JavascriptInterface
+        fun readCredential(siteId: String): String {
+            return try {
+                val encoded = prefs.getString(siteId, null) ?: return ""
+                val packed = Base64.decode(encoded, Base64.NO_WRAP)
+                val iv = packed.copyOfRange(0, 12)
+                val encrypted = packed.copyOfRange(12, packed.size)
+                val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+                cipher.init(Cipher.DECRYPT_MODE, getOrCreateKey(), GCMParameterSpec(128, iv))
+                String(cipher.doFinal(encrypted), Charsets.UTF_8)
+            } catch (_: Exception) {
+                ""
+            }
+        }
+
+        @JavascriptInterface
+        fun deleteCredential(siteId: String): String {
+            prefs.edit().remove(siteId).apply()
+            return "ok"
+        }
+
+        private fun getOrCreateKey(): SecretKey {
+            val keyStore = KeyStore.getInstance("AndroidKeyStore")
+            keyStore.load(null)
+            val existing = keyStore.getKey("UploaderConnectionKey", null)
+            if (existing is SecretKey) return existing
+            val generator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore")
+            generator.init(
+                KeyGenParameterSpec.Builder(
+                    "UploaderConnectionKey",
+                    KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT
+                )
+                    .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
+                    .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
+                    .setRandomizedEncryptionRequired(true)
+                    .build()
+            )
+            return generator.generateKey()
         }
     }
 
