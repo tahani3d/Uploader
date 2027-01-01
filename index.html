@@ -93,12 +93,12 @@ modal('تنظیم اتصال مستقل فروشگاه',body,'<button class="sec
 $('apiMethod').value=c.method||'POST';$('apiAuth').value=c.auth||'bearer';
 $('editCancel').onclick=close;
 $('testSiteApi').onclick=function(){
-var url=$('apiTestUrl').value.trim()||$('apiProductUrl').value.trim(),secret=$('apiSecret').value;
+var url=$('apiTestUrl').value.trim()||$('apiProductUrl').value.trim(),secret=$('apiSecret').value,pass=$('apiPass').value;var stored=window.AndroidFiles&&window.AndroidFiles.readCredential?window.AndroidFiles.readCredential(id):'';if(!secret&&stored)secret=stored.split('\\u0000')[0]||'';if(!pass&&stored)pass=stored.split('\\u0000')[1]||'';var session=window.__uploaderSessionSecrets&&window.__uploaderSessionSecrets[id];if(!secret&&session)secret=session.secret||'';if(!pass&&session)pass=session.password||'';
 if(!url){toast('آدرس API محصول یا تست را وارد کن');return}
 var headers={'Accept':'application/json'},auth=$('apiAuth').value;
 if(auth==='bearer'&&secret)headers.Authorization='Bearer '+secret;
 if(auth==='header'&&secret)headers[$('apiHeader').value.trim()||'X-API-Key']=secret;
-if(auth==='basic'){var user=$('apiUser').value,pass=$('apiPass').value;if(user||pass)headers.Authorization='Basic '+btoa(unescape(encodeURIComponent(user+':'+pass)))}
+if(auth==='basic'){var user=$('apiUser').value;if(user||pass)headers.Authorization='Basic '+btoa(unescape(encodeURIComponent(user+':'+pass)))}
 fetch(url,{method:'GET',headers:headers,mode:'cors',credentials:'omit'}).then(function(r){toast('سرور پاسخ داد: HTTP '+r.status)}).catch(function(){toast('تست ناموفق؛ آدرس، CORS یا دسترسی API را بررسی کن')})
 };
 $('saveSiteEdit').onclick=function(){
@@ -109,7 +109,7 @@ if(sites.some(function(x){return x.id!==id&&x.url===parsed.origin})){toast('ای
 site.name=name;site.url=parsed.origin;site.iconUrl=parsed.origin+'/favicon.ico';
 site.apiConfig={productUrl:$('apiProductUrl').value.trim(),fileUrl:$('apiFileUrl').value.trim(),testUrl:$('apiTestUrl').value.trim(),method:$('apiMethod').value,auth:$('apiAuth').value,headerName:$('apiHeader').value.trim()||'X-API-Key',username:$('apiUser').value.trim(),fileField:$('apiFileField').value.trim()||'file',productField:$('apiProductField').value.trim()||'product',configured:!!($('apiProductUrl').value.trim()&&$('apiFileUrl').value.trim())};
 var saveSecret=window.AndroidFiles&&window.AndroidFiles.storeCredential?window.AndroidFiles.storeCredential(id,secret,pass):'session';
-if(secret&&!window.AndroidFiles){window.__uploaderSessionSecrets=window.__uploaderSessionSecrets||{};window.__uploaderSessionSecrets[id]={secret:secret,password:pass}}
+if((secret||pass)&&!window.AndroidFiles){window.__uploaderSessionSecrets=window.__uploaderSessionSecrets||{};window.__uploaderSessionSecrets[id]={secret:secret,password:pass}}
 if(secret&&saveSecret!=='ok'&&saveSecret!=='session'){toast('ذخیره امن کلید ناموفق بود');return}
 site.connection=site.apiConfig.configured?'configured':'pending';saveSites();close();toast('تنظیمات مستقل فروشگاه ذخیره شد')
 };
