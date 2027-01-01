@@ -31,6 +31,10 @@ jobs:
         with:
           gradle-version: '8.9'
 
+      - name: Set app version
+        working-directory: android
+        run: sed -i "s/versionName '1.0.4'/versionName '1.0.${GITHUB_RUN_NUMBER}'/" app/build.gradle
+
       - name: Build release APK
         working-directory: android
         run: gradle --no-daemon assembleRelease
